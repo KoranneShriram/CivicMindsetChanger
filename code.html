@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>CITY SENSE – A Civic Mindset Game</title>
+  <style>
+    :root{
+      --bg: #0b1020;
+      --card: rgba(255,255,255,0.06);
+      --text: #e7e9ee;
+      --muted: #b6bdc9;
+      --accent: #6bf0c4;
+      --accent-2: #7aa2ff;
+      --bad: #ff7a90;
+      --good: #6bf0c4;
+      --warn: #ffdd63;
+      --focus: #ffffff;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+      color:var(--text); background: radial-gradient(1200px 800px at 85% -30%, rgba(127, 180, 255, 0.12), transparent), radial-gradient(900px 600px at 10% 10%, rgba(107, 240, 196, 0.12), transparent), var(--bg);
+      background-attachment: fixed; line-height:1.45;
+    }
+    .max{max-width:1100px;margin:0 auto;padding:24px}
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:12px; padding:16px 24px; position:sticky;top:0;background:linear-gradient(to bottom, rgba(11,16,32,0.9), rgba(11,16,32,0.6), transparent); backdrop-filter: blur(8px); z-index:50
+    }
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:0.6px}
+    .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow: var(--shadow)}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid rgba(255,255,255,0.12)}
+
+    .card{background:var(--card); border:1px solid rgba(255,255,255,0.12); border-radius: var(--radius); box-shadow: var(--shadow)}
+    .glass{backdrop-filter: blur(10px)}
+
+    .grid{display:grid; gap:16px}
+    .grid-2{grid-template-columns:1.35fr 1fr}
+    @media (max-width: 900px){.grid-2{grid-template-columns:1fr}}
+
+    .h1{font-size: clamp(28px, 4vw, 40px); font-weight:900; line-height:1.05; margin:0}
+    .muted{color:var(--muted)}
+
+    button{cursor:pointer}
+    .btn{
+      border:0; padding:12px 18px; border-radius:14px; font-weight:700; letter-spacing:0.3px; color:#0b1120; background:linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow: var(--shadow); transition: transform .08s ease, filter .2s ease
+    }
+    .btn:hover{filter:saturate(1.1)}
+    .btn:active{transform: translateY(1px) scale(0.99)}
+    .btn.secondary{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,0.25)}
+
+    /* Focus visibility for a11y */
+    :focus{outline:none}
+    :focus-visible{outline:2px solid var(--focus); outline-offset:2px; border-radius:12px}
+
+    /* HUD */
+    .hud{display:flex;flex-wrap:wrap;gap:12px}
+    .meter{flex:1 1 160px; padding:12px; border-radius:14px; background:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04)); border:1px solid rgba(255,255,255,0.12)}
+    .meter h4{margin:0 0 8px 0;font-size:13px;letter-spacing:0.6px;text-transform:uppercase;color:var(--muted)}
+    .bar{height:12px; background:rgba(255,255,255,0.12); border-radius:999px; overflow:hidden}
+    .bar > span{display:block;height:100%; width:50%; background: linear-gradient(90deg,var(--accent),var(--accent-2)); transition:width .4s ease}
+
+    .screen{display:none}
+    .screen.active{display:block}
+
+    .hero{display:grid; grid-template-columns:1.15fr 1fr; gap:20px; align-items:center; padding:28px}
+    .hero .art{height:260px; border-radius:20px; background:
+      radial-gradient(100px 60px at 20% 60%, rgba(107, 240, 196, 0.3), transparent),
+      radial-gradient(140px 100px at 70% 30%, rgba(122, 162, 255, 0.25), transparent),
+      linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.12)
+    }
+    @media (max-width:900px){.hero{grid-template-columns:1fr}.hero .art{height:180px}}
+
+    .panel{padding:18px}
+
+    /* Scenario cards */
+    .scenario{display:grid; gap:16px; padding:18px}
+    .choices{display:grid; gap:12px}
+    .choice{display:flex;justify-content:space-between;align-items:center;gap:12px; padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.06); transition: transform .05s ease, background .2s ease}
+    .choice:hover{background:rgba(255,255,255,0.09)}
+    .choice:active{transform: translateY(1px)}
+    .delta{font-weight:800}
+    .delta.bad{color:var(--bad)}
+    .delta.good{color:var(--good)}
+    .delta.warn{color:var(--warn)}
+
+    .tip{padding:12px 14px; border-radius:12px; background: rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); color:var(--muted)}
+
+    /* Timer */
+    .timer{height:8px; background:rgba(255,255,255,0.15); border-radius:999px; overflow:hidden}
+    .timer > span{display:block;height:100%; width:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition:width .1s linear}
+
+    /* Minigames */
+    .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(7,10,20,0.55); backdrop-filter: blur(6px); z-index:60}
+    .modal.show{display:flex}
+    .modal .content{width:min(900px, 92vw); padding:18px}
+
+    .bins{display:grid; grid-template-columns: repeat(3,1fr); gap:14px; margin-bottom:8px}
+    .bin{height:160px; border-radius:18px; border:2px dashed rgba(255,255,255,0.3); display:flex;align-items:center;justify-content:center; font-weight:800}
+    .trash{display:inline-block; padding:10px 14px; border-radius:999px; border:1px solid rgba(255,255,255,0.3); margin:8px; cursor:grab; user-select:none}
+    .trash[aria-selected="true"]{box-shadow:0 0 0 2px var(--focus)}
+
+    .road{position:relative; height:200px; border-radius:18px; overflow:hidden; background:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.05)); border:1px solid rgba(255,255,255,0.12)}
+    .signal{position:absolute; top:10px; right:10px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.25); font-weight:800}
+    .cross-msg{position:absolute; bottom:10px; left:10px; font-size:14px; color:var(--muted)}
+
+    .whack{display:grid; grid-template-columns: repeat(4, 1fr); gap:12px}
+    .hole{height:90px; border-radius:14px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.18); position:relative}
+    .leak{position:absolute; inset:8px; border-radius:10px; display:none; align-items:center; justify-content:center; font-weight:900; background:rgba(122,162,255,0.18); border:1px solid rgba(122,162,255,0.5)}
+    .leak.show{display:flex}
+
+    /* Badges */
+    .badges{display:flex; gap:10px; flex-wrap:wrap}
+    .badge{padding:8px 10px; border-radius:999px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); font-weight:800}
+
+    footer{padding:18px; text-align:center; color:var(--muted)}
+    a{color:var(--accent)}
+
+    /* Motion safety */
+    @media (prefers-reduced-motion: reduce){
+      *{transition:none !important; animation:none !important}
+    }
+  </style>
+</head>
+<body>
+  <header class="max">
+    <div class="brand" aria-label="City Sense"><div class="logo" aria-hidden="true"></div> CITY SENSE</div>
+    <div class="pill" aria-hidden="true">Pure HTML • CSS • JS</div>
+  </header>
+
+  <main class="max" id="main">
+    <!-- Live region for announcements -->
+    <div id="live" aria-live="polite" class="visually-hidden" style="position:absolute; left:-9999px; height:1px; width:1px; overflow:hidden">ready</div>
+
+    <!-- Start Screen -->
+    <section id="start" class="screen active" aria-labelledby="title">
+      <div class="card glass hero">
+        <div>
+          <h1 id="title" class="h1">Build a cleaner, kinder city — one choice at a time.</h1>
+          <p class="muted">CITY SENSE is a fast, choice‑driven game about everyday civic actions. Make snap decisions, play mini‑games, and watch how your city — and your mindset — changes.</p>
+          <div style="display:flex; gap:10px; margin-top:14px">
+            <button class="btn" id="btnStart" aria-label="Start Game">Start Game</button>
+            <button class="btn secondary" id="btnHow" aria-controls="how">How to Play</button>
+          </div>
+          <div style="margin-top:16px" class="muted">Best Score: <span id="bestScore">0</span> • Badges: <span id="badgeCount">0</span></div>
+        </div>
+        <div class="art card glass" role="img" aria-label="abstract city art"></div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:16px">
+        <div class="card glass panel">
+          <h3 style="margin:0 0 8px 0">Why this game?</h3>
+          <p class="muted">We know what we “should” do — the trick is building habits. CITY SENSE uses short scenarios, feedback, and mini‑games to train micro‑actions: segregate waste, respect crossings, conserve water, and report issues.</p>
+        </div>
+        <div class="card glass panel">
+          <h3 style="margin:0 0 8px 0">Quick Tips</h3>
+          <ul class="muted" style="margin:0 0 0 18px; padding:0">
+            <li>Keyboard: <b>1/2/3</b> to choose; <b>Space</b> in crosswalk; <b>Drag</b> or <b>tap‑then‑tap</b> in bins mini‑game.</li>
+            <li>Decisions are timed. The bar runs out faster as you level up.</li>
+            <li>Each choice affects <b>Cleanliness</b>, <b>Trust</b>, and <b>Environment</b>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Screen -->
+    <section id="game" class="screen" aria-labelledby="hudTitle">
+      <h2 id="hudTitle" class="visually-hidden" style="position:absolute; left:-9999px; height:1px; width:1px; overflow:hidden">Game HUD</h2>
+      <div class="hud" style="margin-bottom:14px">
+        <div class="meter" role="group" aria-label="City meters">
+          <h4>Cleanliness</h4>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" id="ariaClean"><span id="barClean"></span></div>
+        </div>
+        <div class="meter">
+          <h4>Trust</h4>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" id="ariaTrust"><span id="barTrust"></span></div>
+        </div>
+        <div class="meter">
+          <h4>Environment</h4>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" id="ariaEnv"><span id="barEnv"></span></div>
+        </div>
+        <div class="pill" aria-live="polite">Level <span id="level">1</span> • Score <span id="score">0</span></div>
+      </div>
+
+      <div class="card glass scenario" aria-live="polite">
+        <div class="timer" aria-label="time left"><span id="timerFill"></span></div>
+        <h3 id="scenarioTitle" style="margin:8px 0 0 0"></h3>
+        <p id="scenarioText" class="muted" style="margin:6px 0 0 0"></p>
+        <div id="choices" class="choices"></div>
+        <div id="feedback" class="tip" style="display:none"></div>
+      </div>
+
+      <div class="grid" style="grid-template-columns: 1fr 1fr; margin-top:16px">
+        <button class="btn secondary" id="btnPause">Pause</button>
+        <button class="btn" id="btnMini">Play Random Mini‑Game</button>
+      </div>
+    </section>
+
+    <!-- Pause / How Screen -->
+    <section id="how" class="screen" aria-labelledby="howTitle">
+      <div class="card glass panel">
+        <h2 id="howTitle" class="h1" style="font-size:26px">How to Play</h2>
+        <ol class="muted">
+          <li>Read the scenario and pick a choice with <b>1/2/3</b> or by clicking.</li>
+          <li>Choices change your city meters. Learn <i>why</i> via short tips.</li>
+          <li>Clear mini‑games to earn boosters and badges.</li>
+          <li>Reach Score milestones to level up — the timer gets faster!</li>
+        </ol>
+        <div class="badges" id="badgeList" aria-label="Your badges"></div>
+        <div style="margin-top:14px; display:flex; gap:10px"><button class="btn" id="btnResume">Resume</button><button class="btn secondary" id="btnBackHome">Home</button></div>
+      </div>
+    </section>
+
+    <!-- Game Over -->
+    <section id="over" class="screen" aria-labelledby="overTitle">
+      <div class="card glass panel">
+        <h2 id="overTitle" class="h1">City Status</h2>
+        <p class="muted">Your run ended when a meter dropped to zero. Reflect on what shaped your outcome and try a different path!</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin:10px 0">
+          <div class="pill">Final Score: <b id="finalScore">0</b></div>
+          <div class="pill">Best: <b id="bestOut">0</b></div>
+        </div>
+        <div class="badges" id="earnedBadges"></div>
+        <div style="margin-top:14px; display:flex; gap:10px"><button class="btn" id="btnReplay">Play Again</button><button class="btn secondary" id="btnHome">Home</button></div>
+      </div>
+    </section>
+
+    <!-- Minigame Modal -->
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="miniTitle">
+      <div class="content card glass">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
+          <h3 id="miniTitle" style="margin:0">Mini‑Game</h3>
+          <button class="btn secondary" id="miniClose" aria-label="Close mini game">Close</button>
+        </div>
+        <div id="miniWrap" style="margin-top:12px"></div>
+        <div class="tip" id="miniTip" style="margin-top:12px">Win to gain +10 to all meters.</div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Built for mindset change. No libraries, no ads. Share the page to spread civic sense.
+  </footer>
+
+  <script>
+  // ======= STATE =======
+  const state = {
+    clean: 60, trust: 60, env: 60,
+    level: 1, score: 0, running: false,
+    current: null, lock: false,
+    badges: new Set(safeLoad('cs_badges', [])),
+    best: +(localStorage.getItem('cs_best')||0)
+  };
+
+  // Utility helpers
+  const el = sel => document.querySelector(sel);
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const rnd = (min, max) => Math.floor(Math.random()*(max-min+1))+min;
+  function safeLoad(key, fallback){ try{ return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback)); }catch{ return fallback; } }
+  function safeSave(key, value){ try{ localStorage.setItem(key, JSON.stringify(value)); }catch{} }
+
+  // DOM refs
+  const screens = { start: el('#start'), game: el('#game'), how: el('#how'), over: el('#over') };
+  const bars = { clean: el('#barClean'), trust: el('#barTrust'), env: el('#barEnv') };
+  const ariaBars = { clean: el('#ariaClean'), trust: el('#ariaTrust'), env: el('#ariaEnv') };
+  const scoreEl = el('#score'), levelEl = el('#level'), timerFill = el('#timerFill');
+  const scenarioTitle = el('#scenarioTitle'), scenarioText = el('#scenarioText'), choicesWrap = el('#choices');
+  const feedback = el('#feedback');
+  const bestScoreEl = el('#bestScore'), badgeCountEl = el('#badgeCount');
+  const live = el('#live');
+
+  // ======= SCENARIOS =======
+  const SCENARIOS = [
+    { title: 'Overflowing bin in the park', text: 'You finished a snack. The nearest bin is full and trash is spilling out.', options: [
+      { text: 'Keep the wrapper in your pocket until you find an empty bin.', delta:{clean:+8, trust:+2, env:+3}, tip:'Litter attracts more litter. Delaying disposal prevents a cascade of mess.' },
+      { text: 'Wedge it on top of the pile.', delta:{clean:-7, trust:-2, env:-2}, tip:'Overfilling leads to wind scatter and scavengers spreading waste.' },
+      { text: 'Ask a park worker where to put it.', delta:{clean:+6, trust:+6, env:+2}, tip:'Polite questions build trust and get waste managed sooner.' },
+    ]},
+    { title: 'Zebra crossing rush', text: 'You are late. The signal is red for pedestrians but the road looks empty.', options: [
+      { text: 'Wait for green and then cross.', delta:{clean:+0, trust:+7, env:+0}, tip:'Obeying signals normalizes safety. Others copy what they see.' },
+      { text: 'Dash across now.', delta:{clean:0, trust:-8, env:0}, tip:'Risk normalizes rule‑breaking; drivers stop respecting crossings.' },
+      { text: 'Use the footbridge/underpass.', delta:{clean:0, trust:+5, env:0}, tip:'Infrastructure works when people actually use it.' },
+    ]},
+    { title: 'Leaky public tap', text: 'A tap near the market is dripping continuously.', options: [
+      { text: 'Close it tightly or inform a shopkeeper.', delta:{clean:+2, trust:+5, env:+8}, tip:'Tiny leaks add up to thousands of liters over time.' },
+      { text: 'Ignore; not your problem.', delta:{clean:0, trust:-5, env:-7}, tip:'Indifference wastes shared resources and signals apathy.' },
+      { text: 'Post a quick note in the community chat.', delta:{clean:+1, trust:+6, env:+6}, tip:'Reporting issues activates more eyes and hands.' },
+    ]},
+    { title: 'Dog poop on sidewalk', text: 'A neighbor walks their dog and keeps moving after it poops.', options: [
+      { text: 'Offer a spare bag and ask kindly to pick it up.', delta:{clean:+7, trust:+7, env:+2}, tip:'Respectful nudges change behavior better than scolding.' },
+      { text: 'Take a photo and shame them online.', delta:{clean:+1, trust:-10, env:0}, tip:'Public shaming erodes community trust.' },
+      { text: 'Clean it yourself if they refuse.', delta:{clean:+9, trust:+4, env:+1}, tip:'Stepping up models the norm and prevents spread.' },
+    ]},
+    { title: 'Festival waste', text: 'Your housing society plans an event that will generate lots of single‑use items.', options: [
+      { text: 'Propose reusable plates and water stations.', delta:{clean:+6, trust:+5, env:+10}, tip:'Designing for re‑use slashes waste before it exists.' },
+      { text: 'Order extra disposable cutlery — cheaper.', delta:{clean:-5, trust:-3, env:-9}, tip:'“Cheap” now is costly for the commons later.' },
+      { text: 'Set up waste segregation volunteers.', delta:{clean:+9, trust:+6, env:+7}, tip:'Clear bins + volunteers = higher compliance.' },
+    ]},
+    { title: 'Honking habit', text: 'Traffic is slow. A driver behind you keeps honking.', options: [
+      { text: 'Stay calm; avoid retaliatory honking.', delta:{clean:0, trust:+6, env:+1}, tip:'Noise pollution harms health; calm responses defuse noise spirals.' },
+      { text: 'Join the honk chorus.', delta:{clean:0, trust:-7, env:-2}, tip:'Collective noise raises stress for everyone.' },
+      { text: 'Point to the “No Honking” sign when stopped.', delta:{clean:0, trust:+5, env:+1}, tip:'Polite non‑verbal cues work surprisingly well.' },
+    ]},
+    { title: 'Street vendor plastic', text: 'A vendor gives you small items in individual plastic bags.', options: [
+      { text: 'Use your tote; refuse extra plastic.', delta:{clean:+4, trust:+3, env:+8}, tip:'Refusal reduces demand — vendors adapt stock to habits.' },
+      { text: 'Accept them all; you paid.', delta:{clean:-3, trust:-2, env:-8}, tip:'Convenience now = clutter later in drains and landfills.' },
+      { text: 'Suggest they offer a discount for no bag.', delta:{clean:+4, trust:+6, env:+7}, tip:'Small incentives reshape norms and sales.' },
+    ]},
+    { title: 'Construction dust', text: 'A site nearby is operating without dust nets.', options: [
+      { text: 'Talk to the contractor; share a short guideline image.', delta:{clean:+5, trust:+6, env:+7}, tip:'Clear asks + solutions beat complaints alone.' },
+      { text: 'Do nothing; it will finish soon.', delta:{clean:-4, trust:-5, env:-6}, tip:'Short‑term neglect has long‑term health costs.' },
+      { text: 'Report to the local helpline app.', delta:{clean:+3, trust:+7, env:+6}, tip:'Documentation leads to enforcement and safer work.' },
+    ]}
+  ];
+
+  // ======= GAME FLOW =======
+  function showScreen(id){ Object.values(screens).forEach(s=>s.classList.remove('active')); screens[id].classList.add('active'); }
+  function updateHUD(){
+    bars.clean.style.width = clamp(state.clean,0,100)+'%';
+    bars.trust.style.width = clamp(state.trust,0,100)+'%';
+    bars.env.style.width = clamp(state.env,0,100)+'%';
+    ariaBars.clean.setAttribute('aria-valuenow', String(clamp(state.clean,0,100)));
+    ariaBars.trust.setAttribute('aria-valuenow', String(clamp(state.trust,0,100)));
+    ariaBars.env.setAttribute('aria-valuenow', String(clamp(state.env,0,100)));
+    scoreEl.textContent = state.score; levelEl.textContent = state.level;
+  }
+  function resetRun(){ state.clean=60; state.trust=60; state.env=60; state.level=1; state.score=0; state.running=true; feedback.style.display='none'; nextScenario(); resetTimer(); requestTick(); announce('Run started'); }
+
+  function nextScenario(){
+    if(!state.running) return;
+    state.current = SCENARIOS[rnd(0, SCENARIOS.length-1)];
+    scenarioTitle.textContent = state.current.title;
+    scenarioText.textContent = state.current.text;
+    feedback.style.display='none'; feedback.textContent='';
+
+    choicesWrap.innerHTML = '';
+    state.current.options.forEach((opt, i)=>{
+      const btn = document.createElement('button');
+      btn.className = 'choice';
+      btn.type='button';
+      btn.setAttribute('aria-describedby','scenarioText');
+      btn.innerHTML = `<span>${opt.text}</span><span class="delta ${sumDeltaClass(opt.delta)}">${fmtDelta(opt.delta)}</span>`;
+      btn.addEventListener('click', ()=> pick(i));
+      choicesWrap.appendChild(btn);
+    });
+  }
+
+  function sumDeltaClass(d){ const s = d.clean + d.trust + d.env; if(s>0) return 'good'; if(s<0) return 'bad'; return 'warn'; }
+  function fmtDelta(d){ const s=(n)=> (n>0?'+':'')+n; return `${s(d.clean)} C • ${s(d.trust)} T • ${s(d.env)} E`; }
+
+  function applyDelta(d){
+    state.clean = clamp(state.clean + d.clean, 0, 120);
+    state.trust = clamp(state.trust + d.trust, 0, 120);
+    state.env = clamp(state.env + d.env, 0, 120);
+    state.score += Math.max(1, d.clean + d.trust + d.env + 5);
+
+    if(state.score >= state.level*60){ state.level++; toast(`Level Up! Timer gets faster.`); }
+    updateHUD();
+    checkEnd();
+  }
+
+  function pick(index){
+    if(state.lock) return; state.lock=true;
+    const opt = state.current.options[index];
+    applyDelta(opt.delta);
+    feedback.textContent = 'Why this matters: '+opt.tip;
+    feedback.style.display='block';
+    setTimeout(()=>{ state.lock=false; nextScenario(); resetTimer(true); }, 800);
+  }
+
+  function checkEnd(){
+    if(state.clean<=0 || state.trust<=0 || state.env<=0){ endRun(); }
+  }
+
+  // ======= TIMER (requestAnimationFrame, pausable) =======
+  let timerPct=1; let last=0; let rafId=null; const baseDrain=0.0075; const speedBase=0.35;
+  function tick(ts){
+    if(!state.running){ last=ts; rafId=requestAnimationFrame(tick); return; }
+    if(!last) last=ts; const dt = ts - last; last = ts;
+    const levelMul = 1 + (state.level-1)*0.35; // faster each level
+    timerPct -= (baseDrain * speedBase * levelMul) * (dt/30); // normalized to ~30ms
+    timerFill.style.width = Math.max(0, timerPct*100)+'%';
+    if(timerPct<=0){ applyDelta({clean:-4, trust:-4, env:-4}); toast('Indecision has a cost.'); resetTimer(true); nextScenario(); }
+    rafId=requestAnimationFrame(tick);
+  }
+  function requestTick(){ cancelAnimationFrame(rafId); rafId=requestAnimationFrame(tick); }
+  function resetTimer(silent){ timerPct=1; timerFill.style.width='100%'; if(!silent) announce('Timer reset'); }
+
+  // Pause when tab hidden
+  document.addEventListener('visibilitychange', ()=>{ state.running = document.visibilityState==='visible' && screens.game.classList.contains('active'); });
+
+  // ======= TOAST / LIVE =======
+  let toastDiv=null; function toast(msg){
+    if(!toastDiv){ toastDiv = document.createElement('div'); toastDiv.setAttribute('role','status'); toastDiv.style.position='fixed'; toastDiv.style.bottom='18px'; toastDiv.style.left='50%'; toastDiv.style.transform='translateX(-50%)'; toastDiv.style.padding='10px 14px'; toastDiv.style.border='1px solid rgba(255,255,255,0.22)'; toastDiv.style.background='rgba(255,255,255,0.12)'; toastDiv.style.borderRadius='12px'; toastDiv.style.backdropFilter='blur(8px)'; toastDiv.style.zIndex='70'; document.body.appendChild(toastDiv);}    
+    toastDiv.textContent=msg; toastDiv.style.opacity='1';
+    setTimeout(()=>{ toastDiv.style.transition='opacity .5s'; toastDiv.style.opacity='0'; }, 1000);
+    announce(msg);
+  }
+  function announce(msg){ live.textContent = msg; }
+
+  // ======= MINIGAMES =======
+  const modal = el('#modal'), miniWrap = el('#miniWrap'), miniTitle = el('#miniTitle'), miniTip = el('#miniTip');
+  el('#miniClose').onclick = () => closeMini(false);
+  el('#btnMini').onclick = () => openRandomMini();
+
+  function openRandomMini(){ const games=[miniBins, miniCross, miniLeaks]; games[rnd(0,games.length-1)](); }
+  function openMini(title){ miniTitle.textContent=title; miniWrap.innerHTML=''; modal.classList.add('show'); prevFocus=document.activeElement; el('#miniClose').focus(); state.running=false; }
+  function winMini(){ applyDelta({clean:+10,trust:+10,env:+10}); toast('Win! +10 all'); closeMini(true); }
+  let prevFocus=null; function closeMini(won){ cleanupMiniListeners(); modal.classList.remove('show'); miniWrap.innerHTML=''; state.running=true; requestTick(); resetTimer(true); if(prevFocus) prevFocus.focus(); if(won) giveBadge('Quick Fixer'); }
+
+  // Cleanup container for listeners
+  let miniCleaners=[]; function trackCleaner(fn){ miniCleaners.push(fn); }
+  function cleanupMiniListeners(){ miniCleaners.forEach(fn=>{ try{ fn(); }catch{} }); miniCleaners=[]; }
+
+  // Drag & Drop Bins (with tap‑then‑tap fallback)
+  function miniBins(){
+    openMini('Segregate the Waste'); miniTip.textContent='Drag or tap items into the right bins in 20 seconds.';
+    const wrap = document.createElement('div');
+    const bins = ['Dry', 'Wet', 'Recycle'];
+    wrap.innerHTML = `
+      <div class="bins" role="group" aria-label="Bins">
+        ${bins.map(b=>`<button class="bin" data-bin="${b}" type="button" aria-label="${b} bin">${b} Bin</button>`).join('')}
+      </div>
+      <div id="items" aria-label="Items to sort"></div>
+    `;
+    miniWrap.appendChild(wrap);
+
+    const items = [
+      {t:'Banana Peel', b:'Wet'}, {t:'Newspaper', b:'Recycle'}, {t:'Chips Packet', b:'Dry'}, {t:'Tea Leaves', b:'Wet'}, {t:'Glass Bottle', b:'Recycle'}, {t:'Dust', b:'Dry'}
+    ];
+    const itemsDiv = wrap.querySelector('#items');
+    items.forEach((it,i)=>{
+      const d = document.createElement('button'); d.className='trash'; d.type='button'; d.textContent=it.t; d.draggable=true; d.dataset.bin=it.b; d.id='trash_'+i; itemsDiv.appendChild(d);
+    });
+
+    let correct=0; let secs=20; const timer=setInterval(()=>{ secs--; miniTitle.textContent=`Segregate the Waste — ${secs}s`; if(secs<=0){ clearInterval(timer); closeMini(false); toast('Time up'); } }, 1000);
+    trackCleaner(()=> clearInterval(timer));
+
+    // DnD
+    wrap.querySelectorAll('.trash').forEach((t)=>{
+      t.addEventListener('dragstart', e=>{ e.dataTransfer.setData('id', t.id); setTimeout(()=> t.style.visibility='hidden', 0); });
+      t.addEventListener('dragend', ()=>{ t.style.visibility='visible'; });
+    });
+
+    wrap.querySelectorAll('.bin').forEach(bin=>{
+      bin.addEventListener('dragover', e=> e.preventDefault());
+      bin.addEventListener('drop', e=>{ e.preventDefault(); const id = e.dataTransfer.getData('id'); const item = document.getElementById(id); if(!item) return; const need = bin.dataset.bin; if(item.dataset.bin===need){ correct++; item.remove(); bin.style.borderColor='rgba(107,240,196,0.9)'; } else { bin.style.borderColor='rgba(255,122,144,0.9)'; }
+        if(correct>=6){ winMini(); }
+      });
+      // Tap‑then‑tap fallback
+      let selected=null;
+      itemsDiv.addEventListener('click', (ev)=>{ const tgt=ev.target; if(!tgt.classList.contains('trash')) return; itemsDiv.querySelectorAll('.trash').forEach(x=>x.setAttribute('aria-selected','false')); tgt.setAttribute('aria-selected','true'); selected=tgt; });
+      bin.addEventListener('click', ()=>{ if(selected){ const need=bin.dataset.bin; if(selected.dataset.bin===need){ correct++; selected.remove(); bin.style.borderColor='rgba(107,240,196,0.9)'; } else { bin.style.borderColor='rgba(255,122,144,0.9)'; } selected=null; if(correct>=6){ winMini(); } }});
+    });
+  }
+
+  // Crosswalk Timing
+  function miniCross(){
+    openMini('Cross at the Signal'); miniTip.textContent='Press Space only on WALK. 5 correct = win.';
+    const road = document.createElement('div'); road.className='road'; road.innerHTML = `<div class="signal" id="sig" aria-live="polite">WAIT</div><div class="cross-msg">Press Space to cross</div>`; miniWrap.appendChild(road);
+    const sig = road.querySelector('#sig'); let walk=false, score=0, cycles=0; 
+    const cycle = setInterval(()=>{ cycles++; walk = Math.random()>0.55; sig.textContent = walk? 'WALK' : 'WAIT'; sig.style.borderColor = walk? 'rgba(107,240,196,0.9)' : 'rgba(255,255,255,0.3)'; if(cycles>20){ clearInterval(cycle); closeMini(false); toast('Time up'); } }, 1000);
+    trackCleaner(()=> clearInterval(cycle));
+    function key(e){ if(e.code==='Space'){ e.preventDefault(); if(walk){ score++; toast('Safe cross'); if(score>=5){ document.removeEventListener('keydown', key); winMini(); } } else { score=Math.max(0,score-1); toast('Not safe'); } } }
+    document.addEventListener('keydown', key); trackCleaner(()=> document.removeEventListener('keydown', key));
+  }
+
+  // Fix the Leaks (whack-a-mole style)
+  function miniLeaks(){
+    openMini('Fix the Leaks'); miniTip.textContent='Click leaks as they appear. Get 8 to win.';
+    const board = document.createElement('div'); board.className='whack'; board.innerHTML = Array.from({length:12}).map(()=>'<button class="hole" type="button"><div class="leak">LEAK</div></button>').join(''); miniWrap.appendChild(board);
+    const leaks = board.querySelectorAll('.hole .leak'); let score=0; let turns=0; const show = setInterval(()=>{
+      leaks.forEach(h=>h.classList.remove('show')); const i=rnd(0,leaks.length-1); leaks[i].classList.add('show'); turns++; if(turns>30){ clearInterval(show); closeMini(false); toast('Time up'); }
+    }, 600);
+    trackCleaner(()=> clearInterval(show));
+    leaks.forEach(h=> h.parentElement.addEventListener('click', ()=>{ if(h.classList.contains('show')){ score++; h.classList.remove('show'); toast('Leak fixed'); if(score>=8){ winMini(); } } }));
+  }
+
+  // ======= BADGES =======
+  function giveBadge(name){ if(!state.badges.has(name)){ state.badges.add(name); safeSave('cs_badges', [...state.badges]); renderBadges(); toast('Badge earned: '+name); } }
+  function renderBadges(){ const list=[...state.badges]; badgeCountEl.textContent=list.length; el('#badgeList').innerHTML = list.map(b=>`<span class="badge">${b}</span>`).join(''); }
+
+  // ======= START/END/PERSIST =======
+  function endRun(){ state.running=false; showScreen('over'); el('#finalScore').textContent = state.score; el('#bestOut').textContent = state.best; if(state.score>state.best){ state.best = state.score; localStorage.setItem('cs_best', String(state.best)); el('#bestOut').textContent = state.best; toast('New Best!'); giveBadge('Role Model'); }
+    const earned = []; if(state.clean>90) earned.push('Street Sweeper'); if(state.trust>90) earned.push('Community Champ'); if(state.env>90) earned.push('Eco Guardian'); if(state.level>=3) earned.push('Time Master'); earned.forEach(giveBadge);
+    el('#earnedBadges').innerHTML = [...state.badges].map(b=>`<span class="badge">${b}</span>`).join('');
+  }
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e)=>{ if(!screens.game.classList.contains('active')) return; const n = +e.key; if([1,2,3].includes(n)){ const btn=choicesWrap.children[n-1]; if(btn) btn.click(); } });
+
+  // Buttons
+  el('#btnStart').onclick = ()=>{ showScreen('game'); resetRun(); };
+  el('#btnHow').onclick = ()=>{ showScreen('how'); };
+  el('#btnPause').onclick = ()=>{ showScreen('how'); state.running=false; };
+  el('#btnResume').onclick = ()=>{ showScreen('game'); state.running=true; requestTick(); };
+  el('#btnBackHome').onclick = ()=>{ showScreen('start'); };
+  el('#btnReplay').onclick = ()=>{ showScreen('game'); resetRun(); };
+  el('#btnHome').onclick = ()=>{ showScreen('start'); };
+
+  // Init
+  el('#bestScore').textContent = state.best; renderBadges(); updateHUD(); requestTick();
+  </script>
+</body>
+</html>
